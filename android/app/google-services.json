@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "33565737934",
+    "project_id": "traveldiarynotes1",
+    "storage_bucket": "traveldiarynotes1.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:33565737934:android:5128f991f65d3d8c58a19f",
+        "android_client_info": {
+          "package_name": "com.example.traveldiary"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA4t108joda0HCmph3Fm1fKisF8kFoQZ5o"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

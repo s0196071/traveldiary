@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n.dart';
 import '../models.dart';
 import '../screens/detail_screen.dart';
 import '../screens/form_screen.dart';
@@ -62,7 +63,7 @@ class PageHeader extends StatelessWidget {
           SizedBox(width: u(context, 14)),
           Expanded(
             child: Text(
-              title,
+              tr(title),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: ts(context, 40, color: AppColors.green, weight: FontWeight.w800),
@@ -195,7 +196,7 @@ class SegmentedSwitch extends StatelessWidget {
                     color: index == i ? AppColors.green : Colors.white,
                     alignment: Alignment.center,
                     child: Text(
-                      labels[i],
+                      tr(labels[i]),
                       style: ts(context, 26, color: index == i ? Colors.white : AppColors.text),
                     ),
                   ),
@@ -226,7 +227,7 @@ class BigButton extends StatelessWidget {
           child: Container(
             height: u(context, 74),
             alignment: Alignment.center,
-            child: Text(text, style: ts(context, 27, color: Colors.white)),
+            child: Text(tr(text), style: ts(context, 27, color: Colors.white)),
           ),
         ),
       ),
@@ -255,14 +256,14 @@ class EmptyNote extends StatelessWidget {
                       ),
                       SizedBox(height: u(context, 22)),
                       Text(
-                        'Загружаем\nваши записи…',
+                        tr('Загружаем\nваши записи…'),
                         textAlign: TextAlign.center,
                         style: ts(context, 24, color: AppColors.gray),
                       ),
                     ],
                   )
                 : Text(
-                    'Нет добавленных\nзаписей',
+                    tr('Нет добавленных\nзаписей'),
                     textAlign: TextAlign.center,
                     style: ts(context, 24, color: AppColors.gray),
                   ),
@@ -292,7 +293,7 @@ class SyncBanner extends StatelessWidget {
                       strokeWidth: 3, color: AppColors.green),
                 ),
                 SizedBox(width: u(context, 14)),
-                Text('Загружаем ваши записи…',
+                Text(tr('Загружаем ваши записи…'),
                     style: ts(context, 21, color: AppColors.green, weight: FontWeight.w600)),
               ],
             ),
@@ -315,7 +316,7 @@ class LabeledPill extends StatelessWidget {
       children: [
         Padding(
           padding: EdgeInsets.only(left: u(context, 30)),
-          child: Text(label, style: ts(context, 21, color: AppColors.green)),
+          child: Text(tr(label), style: ts(context, 21, color: AppColors.green)),
         ),
         SizedBox(height: u(context, 4)),
         GestureDetector(
@@ -378,7 +379,7 @@ class FormCard extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(label, style: ts(context, 25)),
+                  Text(tr(label), style: ts(context, 25)),
                   SizedBox(height: u(context, 6)),
                   child,
                 ],
@@ -459,7 +460,11 @@ class InfoRow extends StatelessWidget {
 
 class EntryCard extends StatelessWidget {
   final Entry entry;
-  const EntryCard({super.key, required this.entry});
+
+  /// Сердечко у избранных записей. В списке «Избранное» оно не нужно:
+  /// и так понятно, что все записи там избранные.
+  final bool showHeart;
+  const EntryCard({super.key, required this.entry, this.showHeart = true});
 
   /// Отступ текста от фото (в «пикселях макета»). Меньше число — текст левее.
   /// Вправо двигать почти некуда: дата упирается в край карточки.
@@ -499,7 +504,7 @@ class EntryCard extends StatelessWidget {
                   fit: StackFit.expand,
                   children: [
                     CoverImage(entry.photos.isEmpty ? null : entry.photos.first),
-                    if (entry.favorite)
+                    if (showHeart && entry.favorite && !entry.archived)
                       Positioned(
                         left: u(context, 18),
                         top: u(context, 18),
@@ -547,14 +552,14 @@ class EntryCard extends StatelessWidget {
                   SizedBox(height: u(context, 8)),
                   InfoRow(
                     icon: Icons.location_on_outlined,
-                    text: entry.place?.label ?? 'Место не выбрано',
+                    text: entry.place?.label ?? tr('Место не выбрано'),
                     sub: entry.place?.coordsSub,
                     muted: entry.place == null,
                   ),
                   SizedBox(height: u(context, 10)),
                   InfoRow(
                     icon: Icons.event_note_outlined,
-                    text: entry.dateLabel ?? 'Дата не выбрана',
+                    text: entry.dateLabel ?? tr('Дата не выбрана'),
                     sub: entry.dateLabel == null ? null : entry.daysLabel,
                     muted: entry.dateLabel == null,
                     fit: true,
@@ -562,7 +567,7 @@ class EntryCard extends StatelessWidget {
                   SizedBox(height: u(context, 10)),
                   InfoRow(
                     icon: Icons.business_center_outlined,
-                    text: entry.type ?? 'Тип не указан',
+                    text: entry.type ?? tr('Тип не указан'),
                     muted: entry.type == null,
                     trailing: Padding(
                       padding: EdgeInsets.only(right: u(context, 14)),
@@ -601,31 +606,34 @@ class EntryMenu extends StatelessWidget {
         child: Icon(Icons.more_vert, color: AppColors.text, size: u(context, 36)),
       ),
       itemBuilder: (ctx) => [
-        PopupMenuItem(
-          value: 'edit',
-          child: Text('Редактировать', style: ts(ctx, 22, weight: FontWeight.w600)),
-        ),
-        PopupMenuItem(
-          value: 'share',
-          child: Text('Поделиться', style: ts(ctx, 22, weight: FontWeight.w600)),
-        ),
-        PopupMenuItem(
-          value: 'pdf',
-          child: Text('Экспорт в PDF', style: ts(ctx, 22, weight: FontWeight.w600)),
-        ),
-        PopupMenuItem(
-          value: 'fav',
-          child: Text(entry.favorite ? 'Убрать из избранного' : 'В избранное',
-              style: ts(ctx, 22, weight: FontWeight.w600)),
-        ),
+        // У записи в архиве только два действия: вернуть и удалить.
+        if (!entry.archived) ...[
+          PopupMenuItem(
+            value: 'edit',
+            child: Text(tr('Редактировать'), style: ts(ctx, 22, weight: FontWeight.w600)),
+          ),
+          PopupMenuItem(
+            value: 'share',
+            child: Text(tr('Поделиться'), style: ts(ctx, 22, weight: FontWeight.w600)),
+          ),
+          PopupMenuItem(
+            value: 'pdf',
+            child: Text(tr('Экспорт в PDF'), style: ts(ctx, 22, weight: FontWeight.w600)),
+          ),
+          PopupMenuItem(
+            value: 'fav',
+            child: Text(tr(entry.favorite ? 'Убрать из избранного' : 'В избранное'),
+                style: ts(ctx, 22, weight: FontWeight.w600)),
+          ),
+        ],
         PopupMenuItem(
           value: 'arch',
-          child: Text(entry.archived ? 'Вернуть из архива' : 'В архив',
+          child: Text(tr(entry.archived ? 'Вернуть из архива' : 'В архив'),
               style: ts(ctx, 22, weight: FontWeight.w600)),
         ),
         PopupMenuItem(
           value: 'del',
-          child: Text('Удалить', style: ts(ctx, 22, color: Colors.red, weight: FontWeight.w600)),
+          child: Text(tr('Удалить'), style: ts(ctx, 22, color: Colors.red, weight: FontWeight.w600)),
         ),
       ],
       // Действие выполняем после того, как меню закрылось, —
@@ -648,7 +656,7 @@ class EntryMenu extends StatelessWidget {
         duration: const Duration(seconds: 3),
         action: undo == null
             ? null
-            : SnackBarAction(label: 'Отмена', textColor: AppColors.greenLight, onPressed: undo),
+            : SnackBarAction(label: tr('Отмена'), textColor: AppColors.greenLight, onPressed: undo),
       ));
   }
 
@@ -661,23 +669,32 @@ class EntryMenu extends StatelessWidget {
         break;
       case 'share':
         try {
-          await ShareService.share(entry);
+          _toast(messenger, tr('Готовим ссылку…'));
+          final result = await ShareService.share(entry);
+          if (result == ShareResult.guest) {
+            _toast(messenger,
+                tr('Войдите в аккаунт, чтобы получить ссылку. Отправлен текст записи.'));
+          } else if (result == ShareResult.fallback) {
+            _toast(messenger, tr('Не удалось создать ссылку. Отправлен текст записи.'));
+          } else {
+            messenger.hideCurrentSnackBar();
+          }
         } catch (e) {
-          _toast(messenger, 'Не удалось поделиться записью');
+          _toast(messenger, tr('Не удалось поделиться записью'));
         }
         break;
       case 'pdf':
         try {
           await PdfService.export(entry);
         } catch (e) {
-          _toast(messenger, 'Не удалось создать PDF');
+          _toast(messenger, tr('Не удалось создать PDF'));
         }
         break;
       case 'fav':
         store.toggleFavorite(entry);
         _toast(
           messenger,
-          entry.favorite ? 'Добавлено в избранное' : 'Убрано из избранного',
+          tr(entry.favorite ? 'Добавлено в избранное' : 'Убрано из избранного'),
           undo: () => store.toggleFavorite(entry),
         );
         break;
@@ -685,9 +702,9 @@ class EntryMenu extends StatelessWidget {
         store.toggleArchive(entry);
         _toast(
           messenger,
-          entry.archived
-              ? 'Перемещено в архив (Настройки → Архив)'
-              : 'Возвращено из архива',
+          tr(entry.archived
+              ? 'Перемещено в архив (Фильтр → Архив)'
+              : 'Возвращено из архива'),
           undo: () => store.toggleArchive(entry),
         );
         break;
@@ -699,24 +716,24 @@ class EntryMenu extends StatelessWidget {
             backgroundColor: Colors.white,
             surfaceTintColor: Colors.transparent,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(u(ctx, 40))),
-            title: Text('Удалить запись?', style: ts(ctx, 28)),
-            content: Text('«${entry.title}» будет удалена без возможности восстановления.',
+            title: Text(tr('Удалить запись?'), style: ts(ctx, 28)),
+            content: Text(trf('«{title}» будет удалена без возможности восстановления.', {'title': entry.title}),
                 style: ts(ctx, 22, weight: FontWeight.w500)),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx, false),
-                child: Text('Отмена', style: ts(ctx, 22, color: AppColors.gray)),
+                child: Text(tr('Отмена'), style: ts(ctx, 22, color: AppColors.gray)),
               ),
               TextButton(
                 onPressed: () => Navigator.pop(ctx, true),
-                child: Text('Удалить', style: ts(ctx, 22, color: Colors.red)),
+                child: Text(tr('Удалить'), style: ts(ctx, 22, color: Colors.red)),
               ),
             ],
           ),
         );
         if (ok == true) {
           store.delete(entry);
-          _toast(messenger, 'Запись удалена');
+          _toast(messenger, tr('Запись удалена'));
         }
         break;
     }
@@ -754,12 +771,12 @@ Future<PickResult<String>?> pickOption(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: ts(ctx, 30, color: AppColors.green)),
+            Text(tr(title), style: ts(ctx, 30, color: AppColors.green)),
             SizedBox(height: u(ctx, 10)),
             for (final o in options)
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                title: Text(o, style: ts(ctx, 24)),
+                title: Text(tr(o), style: ts(ctx, 24)),
                 trailing: o == current
                     ? Icon(Icons.check_rounded, color: AppColors.green, size: u(ctx, 40))
                     : null,
@@ -768,9 +785,46 @@ Future<PickResult<String>?> pickOption(
             if (allowReset && current != null)
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                title: Text('Сбросить', style: ts(ctx, 24, color: AppColors.gray)),
+                title: Text(tr('Сбросить'), style: ts(ctx, 24, color: AppColors.gray)),
                 onTap: () => Navigator.pop(ctx, const PickResult<String>(null)),
               ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// Откуда взять фото.
+enum PhotoSource { camera, gallery }
+
+/// Окно «Сделать фото / Выбрать из галереи». null — закрыли окно.
+Future<PhotoSource?> pickPhotoSource(BuildContext context) {
+  return showModalBottomSheet<PhotoSource>(
+    context: context,
+    backgroundColor: Colors.white,
+    shape: _sheetShape(context),
+    builder: (ctx) => SafeArea(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(u(ctx, 40), u(ctx, 36), u(ctx, 40), u(ctx, 20)),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(tr('Добавить фото'), style: ts(ctx, 30, color: AppColors.green)),
+            SizedBox(height: u(ctx, 10)),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.photo_camera_outlined, color: AppColors.green, size: u(ctx, 44)),
+              title: Text(tr('Сделать фото'), style: ts(ctx, 24)),
+              onTap: () => Navigator.pop(ctx, PhotoSource.camera),
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.photo_library_outlined, color: AppColors.green, size: u(ctx, 44)),
+              title: Text(tr('Выбрать из галереи'), style: ts(ctx, 24)),
+              onTap: () => Navigator.pop(ctx, PhotoSource.gallery),
+            ),
           ],
         ),
       ),
@@ -793,7 +847,7 @@ Future<PickResult<int>?> pickNumber(
       backgroundColor: Colors.white,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(u(ctx, 44))),
-      title: Text(title, style: ts(ctx, 28)),
+      title: Text(tr(title), style: ts(ctx, 28)),
       content: TextField(
         controller: ctrl,
         autofocus: true,
@@ -817,12 +871,12 @@ Future<PickResult<int>?> pickNumber(
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx),
-          child: Text('Отмена', style: ts(ctx, 22, color: AppColors.gray)),
+          child: Text(tr('Отмена'), style: ts(ctx, 22, color: AppColors.gray)),
         ),
         if (current != null)
           TextButton(
             onPressed: () => Navigator.pop(ctx, const PickResult<int>(null)),
-            child: Text('Сбросить', style: ts(ctx, 22, color: AppColors.gray)),
+            child: Text(tr('Сбросить'), style: ts(ctx, 22, color: AppColors.gray)),
           ),
         TextButton(
           onPressed: () {
@@ -833,7 +887,7 @@ Future<PickResult<int>?> pickNumber(
               Navigator.pop(ctx, PickResult<int>(v));
             }
           },
-          child: Text('Готово', style: ts(ctx, 22, color: AppColors.green)),
+          child: Text(tr('Готово'), style: ts(ctx, 22, color: AppColors.green)),
         ),
       ],
     ),
@@ -843,5 +897,5 @@ Future<PickResult<int>?> pickNumber(
 void showSnack(BuildContext context, String text) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(text, style: const TextStyle(color: Colors.white))));
+    ..showSnackBar(SnackBar(content: Text(tr(text), style: const TextStyle(color: Colors.white))));
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n.dart';
 import '../palette.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
@@ -54,7 +55,7 @@ class ThemeScreen extends StatelessWidget {
                                 _dot(c, p.accent),
                                 _dot(c, p.accentLight),
                                 SizedBox(width: u(c, 14)),
-                                Expanded(child: Text(p.name, style: ts(c, 25))),
+                                Expanded(child: Text(tr(p.name), style: ts(c, 25))),
                                 if (p.id == cur.id)
                                   Icon(Icons.check_circle_rounded,
                                       color: AppColors.green, size: u(c, 40)),

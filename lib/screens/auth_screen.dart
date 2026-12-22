@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../l10n.dart';
 import '../services/auth_service.dart';
 import '../store.dart';
 import '../theme.dart';
@@ -114,7 +115,9 @@ class _AuthScreenState extends State<AuthScreen> {
       _busy = false;
       _error = res;
     });
-    if (res == null) showSnack(context, 'Письмо для сброса пароля отправлено на $email');
+    if (res == null) {
+      showSnack(context, trf('Письмо для сброса пароля отправлено на {email}', {'email': email}));
+    }
   }
 
   Widget _field({
@@ -152,7 +155,7 @@ class _AuthScreenState extends State<AuthScreen> {
               decoration: InputDecoration(
                 isDense: true,
                 border: InputBorder.none,
-                hintText: hint,
+                hintText: tr(hint),
                 hintStyle: ts(c, 22, color: AppColors.gray),
               ),
             ),
@@ -180,7 +183,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   Padding(
                     padding: EdgeInsets.only(left: u(c, 10), bottom: u(c, 28)),
                     child: Text(
-                      'Войдите, чтобы ваши записи сохранялись на сервере и были доступны на всех устройствах.',
+                      tr('Войдите, чтобы ваши записи сохранялись на сервере и были доступны на всех устройствах.'),
                       style: ts(c, 21, color: AppColors.gray, weight: FontWeight.w600, height: 1.3),
                     ),
                   ),
@@ -214,7 +217,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   if (_error != null)
                     Padding(
                       padding: EdgeInsets.fromLTRB(u(c, 20), u(c, 4), u(c, 20), u(c, 10)),
-                      child: Text(_error!,
+                      child: Text(tr(_error!),
                           style: ts(c, 20, color: Colors.red.shade400, weight: FontWeight.w600)),
                     ),
                   SizedBox(height: u(c, 14)),

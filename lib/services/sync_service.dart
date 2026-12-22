@@ -10,6 +10,7 @@ import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 
 import '../config.dart';
+import '../l10n.dart';
 import '../models.dart';
 import '../store.dart';
 import 'auth_service.dart';
@@ -79,15 +80,15 @@ class SyncService {
     } on FirebaseException catch (e) {
       debugPrint('Sync firebase error: ${e.code} ${e.message}');
       lastError = e.code == 'permission-denied'
-          ? 'нет доступа к базе (проверьте правила Firestore)'
+          ? tr('нет доступа к базе (проверьте правила Firestore)')
           : e.code == 'unavailable'
-              ? 'нет связи с сервером'
+              ? tr('нет связи с сервером')
               : '${e.code}';
       return false;
     } catch (e) {
       debugPrint('Sync error: $e');
       lastError = e is TimeoutException || e is SocketException
-          ? 'нет связи с сервером'
+          ? tr('нет связи с сервером')
           : '$e';
       return false;
     }
@@ -337,7 +338,7 @@ class SyncService {
         .put(Uri.parse(res['url'] as String), headers: {'Content-Type': ctype}, body: bytes)
         .timeout(const Duration(seconds: 90));
     if (r.statusCode != 200) {
-      throw Exception('загрузка фото: код ${r.statusCode}');
+      throw Exception(trf('загрузка фото: код {code}', {'code': r.statusCode}));
     }
   }
 
@@ -353,7 +354,7 @@ class SyncService {
 
   Future<Map<String, dynamic>> _call(Map<String, dynamic> body) async {
     final user = FirebaseAuth.instance.currentUser;
-    if (user == null) throw Exception('не выполнен вход');
+    if (user == null) throw Exception(tr('не выполнен вход'));
     final token = await user.getIdToken();
     final r = await http
         .post(
@@ -366,8 +367,10 @@ class SyncService {
         .timeout(const Duration(seconds: 30));
     if (r.statusCode != 200) {
       final text = utf8.decode(r.bodyBytes, allowMalformed: true);
-      throw Exception(
-          'функция фото: код ${r.statusCode} ${text.length > 160 ? text.substring(0, 160) : text}');
+      throw Exception(trf('функция фото: код {code} {text}', {
+        'code': r.statusCode,
+        'text': text.length > 160 ? text.substring(0, 160) : text,
+      }));
     }
     final data = jsonDecode(utf8.decode(r.bodyBytes));
     return data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};

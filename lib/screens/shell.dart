@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n.dart';
 import '../models.dart';
 import '../theme.dart';
 import 'entries_screen.dart';
@@ -90,7 +91,7 @@ class _BottomNav extends StatelessWidget {
             children: [
               Icon(sel ? on : off, color: color, size: u(context, 46)),
               SizedBox(height: u(context, 4)),
-              Text(label, style: ts(context, 21, color: color)),
+              Text(tr(label), style: ts(context, 21, color: color)),
             ],
           ),
         ),

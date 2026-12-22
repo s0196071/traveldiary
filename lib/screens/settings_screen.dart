@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'theme_screen.dart';
 import 'package:flutter/material.dart';
 
+import '../l10n.dart';
 import '../models.dart';
 import '../services/auth_service.dart';
 import '../services/photo_service.dart';
@@ -12,14 +13,13 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import 'info_screens.dart';
 import 'map_picker_screen.dart';
-import 'saved_screen.dart';
 
 /// Вкладка «Настройки».
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
   Widget _view(BuildContext c, String value) => Text(
-        value.isEmpty ? 'Не указано' : value,
+        value.isEmpty ? tr('Не указано') : tr(value),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: ts(c, 23, color: value.isEmpty ? AppColors.gray : AppColors.text),
@@ -57,7 +57,7 @@ class SettingsScreen extends StatelessWidget {
         bottom: false,
         child: Column(
           children: [
-            const PageHeader(title: 'Настройки'),
+            PageHeader(title: tr('Настройки')),
             Expanded(
               child: ListenableBuilder(
                 listenable: store,
@@ -111,14 +111,6 @@ class SettingsScreen extends StatelessWidget {
                         Navigator.of(context)
                             .push(MaterialPageRoute(builder: (_) => const ThemeScreen()));
                       }),
-                      _menuRow(context, Icons.cloud_outlined, 'Архив', () {
-                        Navigator.of(context).push(MaterialPageRoute(
-                            builder: (_) => const SavedScreen(mode: SavedMode.archive)));
-                      }),
-                      _menuRow(context, Icons.favorite_border_rounded, 'Избранное', () {
-                        Navigator.of(context).push(MaterialPageRoute(
-                            builder: (_) => const SavedScreen(mode: SavedMode.favorites)));
-                      }),
                       _menuRow(context, Icons.notifications_none_rounded, 'Уведомления', () {
                         Navigator.of(context).push(
                             MaterialPageRoute(builder: (_) => const NotificationsScreen()));
@@ -135,8 +127,9 @@ class SettingsScreen extends StatelessWidget {
                           showSnack(
                             context,
                             ok
-                                ? 'Все записи сохранены на сервере'
-                                : 'Ошибка: ${SyncService.instance.lastError ?? 'нет связи'}',
+                                ? tr('Все записи сохранены на сервере')
+                                : trf('Ошибка: {error}',
+                                    {'error': tr(SyncService.instance.lastError ?? 'нет связи')}),
                           );
                         }),
                       if (AuthService.user != null)
@@ -148,17 +141,17 @@ class SettingsScreen extends StatelessWidget {
                               surfaceTintColor: Colors.transparent,
                               shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(u(ctx, 40))),
-                              title: Text('Выйти из аккаунта?', style: ts(ctx, 28)),
+                              title: Text(tr('Выйти из аккаунта?'), style: ts(ctx, 28)),
                               content: Text(AuthService.user?.email ?? '',
                                   style: ts(ctx, 22, weight: FontWeight.w500)),
                               actions: [
                                 TextButton(
                                   onPressed: () => Navigator.pop(ctx, false),
-                                  child: Text('Отмена', style: ts(ctx, 22, color: AppColors.gray)),
+                                  child: Text(tr('Отмена'), style: ts(ctx, 22, color: AppColors.gray)),
                                 ),
                                 TextButton(
                                   onPressed: () => Navigator.pop(ctx, true),
-                                  child: Text('Выйти', style: ts(ctx, 22, color: Colors.red)),
+                                  child: Text(tr('Выйти'), style: ts(ctx, 22, color: Colors.red)),
                                 ),
                               ],
                             ),
@@ -171,9 +164,9 @@ class SettingsScreen extends StatelessWidget {
                             if (!saved) {
                               showSnack(
                                 context,
-                                'Не удалось сохранить записи на сервер: '
-                                '${SyncService.instance.lastError ?? 'нет связи'}. '
-                                'Попробуйте позже.',
+                                '${tr('Не удалось сохранить записи на сервер: ')}'
+                                '${tr(SyncService.instance.lastError ?? 'нет связи')}. '
+                                '${tr('Попробуйте позже.')}',
                               );
                               return;
                             }
@@ -237,11 +230,21 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   Future<void> _pickAvatar() async {
+    final source = await pickPhotoSource(context);
+    if (source == null || !mounted) return;
     try {
-      final path = await PhotoService.pickOne();
+      final path = source == PhotoSource.camera
+          ? await PhotoService.takeOne()
+          : await PhotoService.pickOne();
       if (path != null && mounted) setState(() => _avatar = path);
     } catch (_) {
-      if (mounted) showSnack(context, 'Не удалось получить доступ к галерее');
+      if (mounted) {
+        showSnack(
+            context,
+            source == PhotoSource.camera
+                ? tr('Не удалось открыть камеру')
+                : tr('Не удалось получить доступ к галерее'));
+      }
     }
   }
 
@@ -287,7 +290,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       );
 
   Widget _text(String value, String hint) => Text(
-        value.isEmpty ? hint : value,
+        value.isEmpty ? tr(hint) : tr(value),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: ts(context, 23, color: value.isEmpty ? AppColors.gray : const Color(0xFF6F6F6F)),
@@ -301,7 +304,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         bottom: false,
         child: Column(
           children: [
-            const PageHeader(title: 'Настройки', back: true),
+            PageHeader(title: tr('Настройки'), back: true),
             Expanded(
               child: ListView(
                 padding: EdgeInsets.fromLTRB(u(c, 50), 0, u(c, 48), u(c, 20)),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:yandex_mapkit/yandex_mapkit.dart';
 
+import '../l10n.dart';
 import '../models.dart';
 import '../services/geo_service.dart';
 import '../theme.dart';
@@ -133,7 +134,7 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
                         decoration: InputDecoration(
                           isDense: true,
                           border: InputBorder.none,
-                          hintText: 'Найти город или место',
+                          hintText: tr('Найти город или место'),
                           hintStyle: ts(context, 23, color: AppColors.gray),
                         ),
                       ),
@@ -252,7 +253,7 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Text(
-                                  _place?.label ?? 'Нажмите на карту, чтобы поставить точку',
+                                  _place?.label ?? tr('Нажмите на карту, чтобы поставить точку'),
                                   textAlign: TextAlign.center,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,

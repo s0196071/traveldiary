@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'firebase_options.dart';
+import 'l10n.dart';
 import 'screens/auth_screen.dart';
 import 'services/auth_service.dart';
 import 'palette.dart';
@@ -22,6 +23,7 @@ Future<void> main() async {
     debugPrint('Firebase init error: $e');
   }
   await ThemeStore.instance.load();
+  await LocaleStore.instance.load();
   await AppStore.instance.load();
   if (firebaseOk) {
     SyncService.instance.init();
@@ -44,18 +46,21 @@ class TravelDiaryApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: ThemeStore.instance,
-      builder: (context, _) => MaterialApp(
-        title: 'Дневник путешественника',
-        debugShowCheckedModeBanner: false,
-        theme: buildTheme(),
-        locale: const Locale('ru'),
-        supportedLocales: const [Locale('ru'), Locale('en')],
-        localizationsDelegates: const [
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
-        home: const AuthGate(),
+      builder: (context, _) => ListenableBuilder(
+        listenable: LocaleStore.instance,
+        builder: (context, _) => MaterialApp(
+          title: tr('Дневник путешественника'),
+          debugShowCheckedModeBanner: false,
+          theme: buildTheme(),
+          locale: LocaleStore.instance.locale,
+          supportedLocales: const [Locale('ru'), Locale('en')],
+          localizationsDelegates: const [
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          home: const AuthGate(),
+        ),
       ),
     );
   }

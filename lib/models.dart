@@ -1,3 +1,5 @@
+import 'l10n.dart';
+
 enum EntryKind { trip, plan }
 
 const kTripTypes = ['Отдых', 'Работа', 'Учёба', 'Семья и друзья', 'Другое'];
@@ -25,7 +27,9 @@ String fmtMoney(int v) {
   return '$b₽';
 }
 
-String fmtPeople(int n) => '$n ${plural(n, 'человек', 'человека', 'человек')}';
+String fmtPeople(int n) => LocaleStore.instance.isEnglish
+    ? '$n ${n == 1 ? 'person' : 'people'}'
+    : '$n ${plural(n, 'человек', 'человека', 'человек')}';
 
 class Place {
   final String? country;
@@ -110,7 +114,7 @@ class Entry {
   String get placeLabel {
     final p = place;
     if (p != null) return p.label;
-    return 'Место не выбрано';
+    return tr('Место не выбрано');
   }
 
   String? get dateLabel {
@@ -132,7 +136,9 @@ class Entry {
   String? get daysLabel {
     final d = days;
     if (d == null) return null;
-    return '$d ${plural(d, 'день', 'дня', 'дней')}';
+    return LocaleStore.instance.isEnglish
+        ? '$d ${d == 1 ? 'day' : 'days'}'
+        : '$d ${plural(d, 'день', 'дня', 'дней')}';
   }
 
   static bool _sameDay(DateTime a, DateTime b) =>

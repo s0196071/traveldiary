@@ -47,6 +47,10 @@ class AppStore extends ChangeNotifier {
         _entries
           ..clear()
           ..addAll(list.map((e) => Entry.fromJson(Map<String, dynamic>.from(e as Map))));
+        // В архиве избранных не бывает (в том числе в старых данных).
+        for (final e in _entries) {
+          if (e.archived) e.favorite = false;
+        }
       }
     } catch (_) {}
     try {
@@ -74,6 +78,7 @@ class AppStore extends ChangeNotifier {
   void upsert(Entry e) {
     e.updatedAt = DateTime.now();
     e.deleted = false;
+    if (e.archived) e.favorite = false;
     final i = _entries.indexWhere((x) => x.id == e.id);
     if (i >= 0) {
       final old = _entries[i];
@@ -100,6 +105,7 @@ class AppStore extends ChangeNotifier {
   }
 
   void toggleFavorite(Entry e) {
+    if (e.archived) return; // архивные записи не отмечаем избранными
     e.favorite = !e.favorite;
     e.updatedAt = DateTime.now();
     _saveEntries();
@@ -107,12 +113,14 @@ class AppStore extends ChangeNotifier {
 
   void toggleArchive(Entry e) {
     e.archived = !e.archived;
+    if (e.archived) e.favorite = false; // в архиве не должно быть избранного
     e.updatedAt = DateTime.now();
     _saveEntries();
   }
 
   /// Применяет запись, полученную с сервера (без запуска новой синхронизации).
   void applyFromSync(Entry e) {
+    if (e.archived) e.favorite = false;
     final i = _entries.indexWhere((x) => x.id == e.id);
     if (i >= 0) {
       _entries[i] = e;
@@ -136,6 +144,19 @@ class AppStore extends ChangeNotifier {
     _prefs.remove('profile');
     _prefs.remove('profileUpdatedAt');
     _saveEntries(local: false);
+  }
+
+  /// Меняем аватар, не затрагивая остальные поля профиля.
+  void setAvatar(String path) {
+    final p = profile;
+    saveProfile(Profile(
+      name: p.name,
+      surname: p.surname,
+      gender: p.gender,
+      email: p.email,
+      home: p.home,
+      avatar: path,
+    ));
   }
 
   void saveProfile(Profile p) {

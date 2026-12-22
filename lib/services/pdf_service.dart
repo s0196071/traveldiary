@@ -6,10 +6,11 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
+import '../l10n.dart';
 import '../models.dart';
 import '../theme.dart';
 
-/// Выгрузка записи в PDF (с фотографиями). Шрифт встроен в приложение,
+/// Выгрузка записи в PDF (с фотографиями). Шрифт Inter встроен в приложение,
 /// поэтому русский текст работает без интернета.
 class PdfService {
   static Future<void> export(Entry e) async {
@@ -20,20 +21,20 @@ class PdfService {
   }
 
   static Future<Uint8List> build(Entry e) async {
-    final regular = pw.Font.ttf(await rootBundle.load('assets/fonts/DejaVuSans.ttf'));
-    final bold = pw.Font.ttf(await rootBundle.load('assets/fonts/DejaVuSans-Bold.ttf'));
+    final regular = pw.Font.ttf(await rootBundle.load('assets/fonts/Inter-Regular.ttf'));
+    final bold = pw.Font.ttf(await rootBundle.load('assets/fonts/Inter-Bold.ttf'));
     final green = PdfColor.fromInt(AppColors.green.toARGB32());
     final paper = PdfColor.fromInt(AppColors.bg.toARGB32());
     final gray = PdfColor.fromInt(0xFF777777);
 
     final facts = <MapEntry<String, String>>[
-      MapEntry('Место', e.place?.label ?? 'не выбрано'),
-      if (e.dateLabel != null) MapEntry('Даты', e.dateLabel!),
-      if (e.budget != null) MapEntry('Бюджет', fmtMoney(e.budget!)),
-      if (e.people != null) MapEntry('Количество человек', fmtPeople(e.people!)),
-      if (e.type != null) MapEntry('Тип', e.type!),
-      if (e.lodging != null) MapEntry('Жильё', e.lodging!),
-      if (e.transport != null) MapEntry('Транспорт', e.transport!),
+      MapEntry(tr('Место'), e.place?.label ?? tr('не выбрано')),
+      if (e.dateLabel != null) MapEntry(tr('Даты'), e.dateLabel!),
+      if (e.budget != null) MapEntry(tr('Бюджет'), fmtMoney(e.budget!)),
+      if (e.people != null) MapEntry(tr('Количество человек'), fmtPeople(e.people!)),
+      if (e.type != null) MapEntry(tr('Тип'), tr(e.type!)),
+      if (e.lodging != null) MapEntry(tr('Жильё'), tr(e.lodging!)),
+      if (e.transport != null) MapEntry(tr('Транспорт'), tr(e.transport!)),
     ];
 
     final images = <pw.MemoryImage>[];
@@ -58,7 +59,7 @@ class PdfService {
         pw.Text(e.title,
             style: pw.TextStyle(font: bold, fontSize: 26, color: green)),
         pw.SizedBox(height: 4),
-        pw.Text(e.kind == EntryKind.plan ? 'План поездки' : 'Поездка',
+        pw.Text(tr(e.kind == EntryKind.plan ? 'План поездки' : 'Поездка'),
             style: pw.TextStyle(fontSize: 12, color: gray)),
         pw.SizedBox(height: 16),
         for (final f in facts)
@@ -79,16 +80,24 @@ class PdfService {
               style: const pw.TextStyle(fontSize: 13, lineSpacing: 3)),
         ],
         if (images.isNotEmpty) pw.SizedBox(height: 18),
-        for (final img in images)
-          pw.Padding(
-            padding: const pw.EdgeInsets.only(bottom: 12),
-            child: pw.Center(
-              child: pw.ClipRRect(
-                horizontalRadius: 10,
-                verticalRadius: 10,
-                child: pw.Image(img, height: 300, fit: pw.BoxFit.contain),
-              ),
-            ),
+        // Фото идут «строками» по два: слева и справа. Ширина страницы A4 минус поля
+        // = 523 pt, поэтому ячейка (523 − 12) / 2 = 255 pt.
+        if (images.isNotEmpty)
+          pw.Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              for (final img in images)
+                pw.SizedBox(
+                  width: 255,
+                  height: 255,
+                  child: pw.ClipRRect(
+                    horizontalRadius: 10,
+                    verticalRadius: 10,
+                    child: pw.Image(img, fit: pw.BoxFit.cover),
+                  ),
+                ),
+            ],
           ),
       ],
     ));

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../l10n.dart';
 import '../models.dart';
 import '../store.dart';
 import '../theme.dart';
@@ -27,9 +28,12 @@ class _DetailScreenState extends State<DetailScreen> {
   }
 
   Widget _pill(BuildContext c, IconData icon, String text, {bool muted = false, String? sub}) {
+    // Высота плашки минимальная 73, но если текст не помещается
+    // (длинное место, даты), плашка растягивается вниз.
     return Container(
-      height: u(c, 73),
-      padding: EdgeInsets.only(left: u(c, 10), right: u(c, 14)),
+      constraints: BoxConstraints(minHeight: u(c, 73)),
+      padding: EdgeInsets.only(
+          left: u(c, 10), right: u(c, 14), top: u(c, 6), bottom: u(c, 6)),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.all(Radius.circular(999)),
@@ -43,11 +47,12 @@ class _DetailScreenState extends State<DetailScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // Во всех плашках основной текст одного размера.
                 Text(
-                  text,
-                  maxLines: sub != null ? 1 : 2,
+                  tr(text),
+                  maxLines: 3,
                   overflow: TextOverflow.ellipsis,
-                  style: ts(c, 22, color: muted ? AppColors.gray : AppColors.text),
+                  style: ts(c, 21, color: muted ? AppColors.gray : AppColors.text),
                 ),
                 if (sub != null)
                   Text(
@@ -62,6 +67,15 @@ class _DetailScreenState extends State<DetailScreen> {
         ],
       ),
     );
+  }
+
+  /// Даты в плашке: период переносится на вторую строку по тире,
+  /// чтобы текст был того же размера, что и в остальных плашках.
+  String? _dates(Entry e) {
+    final s = e.start, d = e.end;
+    if (s == null) return null;
+    if (d == null || fmtDate(s) == fmtDate(d)) return fmtDate(s);
+    return '${fmtDate(s)} –\n${fmtDate(d)}';
   }
 
   Widget _circleArrow(BuildContext c, IconData icon, VoidCallback onTap) {
@@ -100,22 +114,24 @@ class _DetailScreenState extends State<DetailScreen> {
             final photosH = pillH * 6 + gap * 5;
 
             final pills = <Widget>[
-              _pill(context, Icons.location_on_outlined, e.place?.label ?? 'Место не выбрано',
+              _pill(context, Icons.location_on_outlined,
+                  e.place?.label ?? tr('Место не выбрано'),
                   muted: e.place == null, sub: e.place?.coordsSub),
-              _pill(context, Icons.event_note_outlined, e.dateLabel ?? 'Дата не выбрана',
+              _pill(context, Icons.event_note_outlined, _dates(e) ?? tr('Дата не выбрана'),
                   muted: e.dateLabel == null),
               _pill(context, Icons.attach_money_rounded,
-                  e.budget != null ? fmtMoney(e.budget!) : 'Не указан',
+                  e.budget != null ? fmtMoney(e.budget!) : tr('Не указан'),
                   muted: e.budget == null),
               _pill(context, Icons.person_add_alt_outlined,
-                  e.people != null ? fmtPeople(e.people!) : 'Не указано',
+                  e.people != null ? fmtPeople(e.people!) : tr('Не указано'),
                   muted: e.people == null),
-              _pill(context, Icons.business_center_outlined, e.type ?? 'Тип не указан',
+              _pill(context, Icons.business_center_outlined, e.type == null ? tr('Тип не указан') : tr(e.type!),
                   muted: e.type == null),
-              _pill(context, Icons.bed_outlined, e.lodging ?? 'Жильё не указано',
+              _pill(context, Icons.bed_outlined, e.lodging == null ? tr('Жильё не указано') : tr(e.lodging!),
                   muted: e.lodging == null),
               if (_expanded)
-                _pill(context, Icons.directions_car_outlined, e.transport ?? 'Транспорт не указан',
+                _pill(context, Icons.directions_car_outlined,
+                    e.transport == null ? tr('Транспорт не указан') : tr(e.transport!),
                     muted: e.transport == null),
             ];
 

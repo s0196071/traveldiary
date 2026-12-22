@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import '../l10n.dart';
 import '../models.dart';
 import '../store.dart';
 
@@ -19,11 +20,11 @@ class NotificationService {
   bool _ready = false;
   String? _initError;
 
-  static const _details = NotificationDetails(
+  static final _details = NotificationDetails(
     android: AndroidNotificationDetails(
       'trip_reminders',
-      'Напоминания о поездках',
-      channelDescription: 'Напоминание за день до начала плана поездки',
+      tr('Напоминания о поездках'),
+      channelDescription: tr('Напоминание за день до начала плана поездки'),
       importance: Importance.high,
       priority: Priority.high,
       icon: 'ic_stat_notify',
@@ -58,7 +59,8 @@ class NotificationService {
   /// Возвращает null при успехе, иначе — понятный текст причины.
   Future<String?> showTest() async {
     if (!_ready) {
-      return 'уведомления не запустились: ${_initError ?? 'нет данных'}';
+      return trf('уведомления не запустились: {error}',
+          {'error': _initError ?? tr('нет данных')});
     }
     try {
       final android = _plugin
@@ -66,13 +68,13 @@ class NotificationService {
       final granted = await android?.requestNotificationsPermission();
       final enabled = await android?.areNotificationsEnabled();
       if (granted == false && enabled != true) {
-        return 'Android не разрешил уведомления для приложения';
+        return tr('Android не разрешил уведомления для приложения');
       }
-      await _plugin.show(1, 'Дневник путешественника',
-          'Так будут выглядеть напоминания о поездках', _details);
+      await _plugin.show(1, tr('Дневник путешественника'),
+          tr('Так будут выглядеть напоминания о поездках'), _details);
       return null;
     } catch (e) {
-      return 'ошибка: $e';
+      return trf('ошибка: {error}', {'error': e});
     }
   }
 
@@ -107,7 +109,7 @@ class NotificationService {
         }
         await _plugin.zonedSchedule(
           e.id.hashCode & 0x7fffffff,
-          'Скоро поездка!',
+          tr('Скоро поездка!'),
           _body(e),
           // Абсолютный момент времени; часовой пояс телефона учтён в DateTime.
           tz.TZDateTime.from(fire, tz.UTC),
@@ -122,8 +124,7 @@ class NotificationService {
 
   String _body(Entry e) {
     final place = e.place?.label;
-    return place == null
-        ? '«${e.title}» начинается завтра'
-        : '«${e.title}» начинается завтра · $place';
+    final start = trf('«{title}» начинается завтра', {'title': e.title});
+    return place == null ? start : '$start · $place';
   }
 }

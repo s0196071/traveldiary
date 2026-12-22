@@ -1,10 +1,10 @@
-import 'dart:io';
+﻿import 'dart:io';
 
 import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
-/// Выбор фото из галереи и копирование в папку приложения,
+/// Выбор фото из галереи/камеры и копирование в папку приложения,
 /// чтобы фото не пропадали, если их удалят из галереи.
 class PhotoService {
   static final _picker = ImagePicker();
@@ -34,10 +34,32 @@ class PhotoService {
     return out;
   }
 
-  /// Выбирает одну фотографию (аватар).
+  /// Делает фото камерой (для записи). Возвращает путь сохранённой копии.
+  static Future<String?> takePhoto() async {
+    final f = await _picker.pickImage(
+      source: ImageSource.camera,
+      imageQuality: 85,
+      maxWidth: 2200,
+    );
+    if (f == null) return null;
+    return _copy(f);
+  }
+
+  /// Выбирает одну фотографию (аватар) из галереи.
   static Future<String?> pickOne() async {
     final f = await _picker.pickImage(
       source: ImageSource.gallery,
+      imageQuality: 85,
+      maxWidth: 1200,
+    );
+    if (f == null) return null;
+    return _copy(f);
+  }
+
+  /// Делает фото камерой (аватар).
+  static Future<String?> takeOne() async {
+    final f = await _picker.pickImage(
+      source: ImageSource.camera,
       imageQuality: 85,
       maxWidth: 1200,
     );

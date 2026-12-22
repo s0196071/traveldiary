@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../l10n.dart';
 import '../models.dart';
 import '../services/photo_service.dart';
 import '../store.dart';
@@ -64,15 +65,30 @@ class _FormScreenState extends State<FormScreen> {
   Future<void> _addPhotos() async {
     final left = AppConfig.maxPhotos - _photos.length;
     if (left <= 0) {
-      showSnack(context, 'Можно добавить не больше ${AppConfig.maxPhotos} фотографий');
+      showSnack(
+          context, trf('Можно добавить не больше {max} фотографий', {'max': AppConfig.maxPhotos}));
       return;
     }
+    final source = await pickPhotoSource(context);
+    if (source == null || !mounted) return;
     try {
-      final added = await PhotoService.pickMany(left);
+      final List<String> added;
+      if (source == PhotoSource.camera) {
+        final one = await PhotoService.takePhoto();
+        added = one == null ? [] : [one];
+      } else {
+        added = await PhotoService.pickMany(left);
+      }
       if (!mounted || added.isEmpty) return;
       setState(() => _photos.addAll(added));
     } catch (_) {
-      if (mounted) showSnack(context, 'Не удалось получить доступ к галерее');
+      if (mounted) {
+        showSnack(
+            context,
+            source == PhotoSource.camera
+                ? tr('Не удалось открыть камеру')
+                : tr('Не удалось получить доступ к галерее'));
+      }
     }
   }
 
@@ -95,10 +111,11 @@ class _FormScreenState extends State<FormScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Фотографии (${_photos.length}/${AppConfig.maxPhotos})',
+                  Text(trf('Фотографии ({count}/{max})',
+                      {'count': _photos.length, 'max': AppConfig.maxPhotos}),
                       style: ts(ctx, 28, color: AppColors.green)),
                   SizedBox(height: u(ctx, 6)),
-                  Text('Нажмите на фото, чтобы сделать его обложкой',
+                  Text(tr('Нажмите на фото, чтобы сделать его обложкой'),
                       style: ts(ctx, 19, color: AppColors.gray, weight: FontWeight.w500)),
                   SizedBox(height: u(ctx, 20)),
                   Wrap(
@@ -132,7 +149,7 @@ class _FormScreenState extends State<FormScreen> {
                                         color: AppColors.green,
                                         borderRadius: BorderRadius.circular(99),
                                       ),
-                                      child: Text('Обложка',
+                                      child: Text(tr('Обложка'),
                                           style: ts(ctx, 17, color: Colors.white)),
                                     ),
                                   ),
@@ -202,8 +219,8 @@ class _FormScreenState extends State<FormScreen> {
       initialDateRange: _start == null
           ? null
           : DateTimeRange(start: _start!, end: _end ?? _start!),
-      helpText: 'Выберите даты',
-      saveText: 'Готово',
+      helpText: tr('Выберите даты'),
+      saveText: tr('Готово'),
     );
     if (range != null && mounted) {
       setState(() {
@@ -280,12 +297,12 @@ class _FormScreenState extends State<FormScreen> {
     isDense: true,
     border: InputBorder.none,
     contentPadding: EdgeInsets.zero,
-    hintText: hint,
+    hintText: tr(hint),
     hintStyle: ts(context, 21, color: AppColors.gray),
   );
 
   Widget _sub(String? value, String hint) => Text(
-    value ?? hint,
+    tr(value ?? hint),
     maxLines: 2,
     overflow: TextOverflow.ellipsis,
     style: ts(context, 21, color: value == null ? AppColors.gray : AppColors.text),
@@ -353,12 +370,13 @@ class _FormScreenState extends State<FormScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('Фотографии', textAlign: TextAlign.center, style: ts(c, 25)),
+                Text(tr('Фотографии'), textAlign: TextAlign.center, style: ts(c, 25)),
                 SizedBox(height: u(c, 8)),
                 Text(
                   _photos.isEmpty
-                      ? 'Добавьте от 1 до ${AppConfig.maxPhotos}'
-                      : 'Добавлено ${_photos.length} из ${AppConfig.maxPhotos}',
+                      ? trf('Добавьте от 1 до {max}', {'max': AppConfig.maxPhotos})
+                      : trf('Добавлено {count} из {max}',
+                          {'count': _photos.length, 'max': AppConfig.maxPhotos}),
                   textAlign: TextAlign.center,
                   style: ts(c, 21, color: AppColors.gray),
                 ),
@@ -399,7 +417,7 @@ class _FormScreenState extends State<FormScreen> {
               SizedBox(width: u(c, 14)),
               Expanded(
                 child: Text(
-                  value ?? label,
+                  tr(value ?? label),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: ts(c, 21),
@@ -417,9 +435,9 @@ class _FormScreenState extends State<FormScreen> {
   Widget build(BuildContext context) {
     final c = context;
     final editing = widget.existing != null;
-    final head = editing
+    final head = tr(editing
         ? (_isTrip ? 'Редактировать поездку' : 'Редактировать план')
-        : (_isTrip ? 'Новая поездка' : 'Новый план');
+        : (_isTrip ? 'Новая поездка' : 'Новый план'));
     final gap = SizedBox(width: u(c, 14));
 
     final typeChip = _chip(Icons.business_center_outlined, 'Тип поездки', _type, _pickType);
@@ -495,7 +513,7 @@ class _FormScreenState extends State<FormScreen> {
                             _start = null;
                             _end = null;
                           }),
-                          child: Text('Сбросить дату',
+                          child: Text(tr('Сбросить дату'),
                               style: ts(c, 20, color: AppColors.green)),
                         ),
                       ),
@@ -517,7 +535,7 @@ class _FormScreenState extends State<FormScreen> {
                   ),
                   Padding(
                     padding: EdgeInsets.fromLTRB(u(c, 46), u(c, 14), 0, u(c, 14)),
-                    child: Text('Дополнительно', style: ts(c, 28, color: AppColors.green)),
+                    child: Text(tr('Дополнительно'), style: ts(c, 28, color: AppColors.green)),
                   ),
                   Row(children: [
                     _isTrip ? typeChip : peopleChip,

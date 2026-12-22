@@ -1,7 +1,9 @@
 import 'package:firebase_auth/firebase_auth.dart';
 
+import '../l10n.dart';
+
 /// Вход и регистрация через Firebase Authentication (e-mail + пароль).
-/// Методы возвращают null при успехе или текст ошибки на русском.
+/// Методы возвращают null при успехе или текст ошибки на языке интерфейса.
 class AuthService {
   static FirebaseAuth get _auth => FirebaseAuth.instance;
 
@@ -26,32 +28,32 @@ class AuthService {
     } on FirebaseAuthException catch (e) {
       return _message(e.code);
     } catch (_) {
-      return 'Не удалось подключиться. Проверьте интернет и попробуйте ещё раз.';
+      return tr('Не удалось подключиться. Проверьте интернет и попробуйте ещё раз.');
     }
   }
 
   static String _message(String code) {
     switch (code) {
       case 'invalid-email':
-        return 'Проверьте адрес электронной почты';
+        return tr('Проверьте адрес электронной почты');
       case 'user-not-found':
       case 'wrong-password':
       case 'invalid-credential':
-        return 'Неверная почта или пароль';
+        return tr('Неверная почта или пароль');
       case 'email-already-in-use':
-        return 'Эта почта уже зарегистрирована. Попробуйте войти';
+        return tr('Эта почта уже зарегистрирована. Попробуйте войти');
       case 'weak-password':
-        return 'Слишком простой пароль. Нужно не меньше 6 символов';
+        return tr('Слишком простой пароль. Нужно не меньше 6 символов');
       case 'user-disabled':
-        return 'Этот аккаунт отключён';
+        return tr('Этот аккаунт отключён');
       case 'too-many-requests':
-        return 'Слишком много попыток. Подождите немного и повторите';
+        return tr('Слишком много попыток. Подождите немного и повторите');
       case 'network-request-failed':
-        return 'Нет соединения с интернетом';
+        return tr('Нет соединения с интернетом');
       case 'operation-not-allowed':
-        return 'Вход по почте и паролю не включён в Firebase';
+        return tr('Вход по почте и паролю не включён в Firebase');
       default:
-        return 'Что-то пошло не так ($code)';
+        return trf('Что-то пошло не так ({code})', {'code': code});
     }
   }
 }

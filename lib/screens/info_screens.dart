@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n.dart';
 import '../services/notification_service.dart';
 import '../store.dart';
 import '../theme.dart';
@@ -32,7 +33,7 @@ class NotificationsScreen extends StatelessWidget {
     final t = await showTimePicker(
       context: context,
       initialTime: TimeOfDay(hour: store.reminderMinutes ~/ 60, minute: store.reminderMinutes % 60),
-      helpText: 'Время напоминания',
+      helpText: tr('Время напоминания'),
       builder: (ctx, child) => MediaQuery(
         data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: true),
         child: child!,
@@ -49,7 +50,7 @@ class NotificationsScreen extends StatelessWidget {
         bottom: false,
         child: Column(
           children: [
-            const PageHeader(title: 'Уведомления', back: true),
+            PageHeader(title: tr('Уведомления'), back: true),
             Expanded(
               child: ListenableBuilder(
                 listenable: store,
@@ -61,7 +62,7 @@ class NotificationsScreen extends StatelessWidget {
                       Row(
                         children: [
                           Expanded(
-                            child: Text('Напоминания о поездках', style: ts(context, 24)),
+                            child: Text(tr('Напоминания о поездках'), style: ts(context, 24)),
                           ),
                           Switch(
                             value: store.notifications,
@@ -81,7 +82,7 @@ class NotificationsScreen extends StatelessWidget {
                         context,
                         Row(
                           children: [
-                            Expanded(child: Text('Время напоминания', style: ts(context, 24))),
+                            Expanded(child: Text(tr('Время напоминания'), style: ts(context, 24))),
                             Text(_fmt(store.reminderMinutes),
                                 style: ts(context, 26, color: AppColors.green)),
                             SizedBox(width: u(context, 16)),
@@ -94,7 +95,7 @@ class NotificationsScreen extends StatelessWidget {
                       context,
                       Row(
                         children: [
-                          Expanded(child: Text('Пробное уведомление', style: ts(context, 24))),
+                          Expanded(child: Text(tr('Пробное уведомление'), style: ts(context, 24))),
                           Icon(Icons.notifications_active_outlined,
                               color: AppColors.green, size: u(context, 40)),
                           SizedBox(width: u(context, 16)),
@@ -103,14 +104,14 @@ class NotificationsScreen extends StatelessWidget {
                       onTap: () async {
                         final err = await NotificationService.instance.showTest();
                         if (context.mounted && err != null) {
-                          showSnack(context, 'Не получилось: $err');
+                          showSnack(context, trf('Не получилось: {error}', {'error': err}));
                         }
                       },
                     ),
                     Padding(
                       padding: EdgeInsets.symmetric(horizontal: u(context, 20)),
                       child: Text(
-                        'Напоминание придёт за день до начала плана поездки в выбранное время.',
+                        tr('Напоминание придёт за день до начала плана поездки в выбранное время.'),
                         style: ts(context, 19, color: AppColors.gray, weight: FontWeight.w600),
                       ),
                     ),
@@ -125,9 +126,31 @@ class NotificationsScreen extends StatelessWidget {
   }
 }
 
-/// «Язык» — сейчас доступен русский.
+/// «Язык» — русский и английский.
 class LanguageScreen extends StatelessWidget {
   const LanguageScreen({super.key});
+
+  Widget _languageRow(BuildContext c, String label, String code, bool selected) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => LocaleStore.instance.setLanguage(code),
+      child: Container(
+        height: u(c, 92),
+        padding: EdgeInsets.symmetric(horizontal: u(c, 40)),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.all(Radius.circular(999)),
+        ),
+        child: Row(
+          children: [
+            Expanded(child: Text(label, style: ts(c, 24))),
+            if (selected)
+              Icon(Icons.check_rounded, color: AppColors.green, size: u(c, 44)),
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -136,20 +159,18 @@ class LanguageScreen extends StatelessWidget {
         bottom: false,
         child: Column(
           children: [
-            const PageHeader(title: 'Язык', back: true),
+            PageHeader(title: tr('Язык'), back: true),
             Padding(
               padding: EdgeInsets.symmetric(horizontal: u(context, 48)),
-              child: Container(
-                height: u(context, 92),
-                padding: EdgeInsets.symmetric(horizontal: u(context, 40)),
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.all(Radius.circular(999)),
-                ),
-                child: Row(
+              child: ListenableBuilder(
+                listenable: LocaleStore.instance,
+                builder: (context, _) => Column(
                   children: [
-                    Expanded(child: Text('Русский', style: ts(context, 24))),
-                    Icon(Icons.check_rounded, color: AppColors.green, size: u(context, 44)),
+                    _languageRow(context, 'Русский', 'ru',
+                        LocaleStore.instance.locale.languageCode == 'ru'),
+                    SizedBox(height: u(context, 15)),
+                    _languageRow(context, 'English', 'en',
+                        LocaleStore.instance.locale.languageCode == 'en'),
                   ],
                 ),
               ),
